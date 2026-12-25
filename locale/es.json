@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Compañero (dsh-teammate)",
+    "description": "Plugin inicial mínimo para DeepSeek Harness: imprime un saludo en el host y lo muestra en la esquina inferior derecha de la página de chat.",
+    "detail": "README.md"
+  }
+}

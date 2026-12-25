@@ -1,0 +1,114 @@
+{
+  "name": "dsh-teammate",
+  "version": "0.1.0",
+  "description": "A minimal DeepSeek Harness starter plugin that logs a greeting on the host and shows a greeting at the bottom-right of the chat page.",
+  "icon": "icon.svg",
+  "author": "bowenliang123",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bowenliang123/dsh-teammate.git"
+  },
+  "homepage": "https://github.com/bowenliang123/dsh-teammate",
+  "bugs": {
+    "url": "https://github.com/bowenliang123/dsh-teammate/issues"
+  },
+  "type": "module",
+  "engines": {
+    "node": "^22.19.0 || >=24.0.0",
+    "dsh": ">=0.2.0-rc.2 || >=0.2.1-rc.2 || >=0.2.2-rc.1 || >=0.3.0-rc.5 || >=0.4.0-alpha.1"
+  },
+  "devEngines": {
+    "runtime": [
+      {
+        "name": "node",
+        "version": "^22.19.0 || >=24.0.0",
+        "onFail": "error"
+      },
+      {
+        "name": "bun",
+        "version": ">=1.5.0",
+        "onFail": "download"
+      }
+    ]
+  },
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./client": "./lib/client.js",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "icon.svg",
+    "locale/*.json",
+    "README*.md",
+    "lib/client.js",
+    "lib/index.js",
+    "cordis.patch.yml",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "bun scripts/build.ts",
+    "lint": "bun lint",
+    "lint:fix": "bun lint --fix",
+    "fmt": "bun fmt",
+    "check": "bun scripts/run-bash.mjs scripts/check.sh",
+    "cleantmp": "bun scripts/cleanTmp.mjs",
+    "watch": "bun scripts/watch.mjs",
+    "web": "bun scripts/web.mjs",
+    "webdev": "bun scripts/web.mjs --dev",
+    "typecheck": "bun check --no-script -p tsconfig.tests.json --incremental",
+    "test": "bun scripts/test.mjs",
+    "release": "bun scripts/run-bash.mjs scripts/publish.sh",
+    "prepare": "husky && bun run build"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-conversation"
+      ],
+      "platform": "web"
+    }
+  },
+  "keywords": [
+    "deepseek-harness",
+    "dsh",
+    "cordis",
+    "plugin"
+  ],
+  "license": "Apache-2.0",
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "^4.0.4 || >=4.0.6-alpha.2 <5.0.0",
+    "react": "^18.3.1 || ^19.3.1",
+    "react-dom": "^18.3.1 || ^19.3.1"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    },
+    "react-dom": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@deepseek-ai/cordis": "4.0.5",
+    "@stylistic/eslint-plugin": "^5.10.0",
+    "@tailwindcss/node": "4.3.5",
+    "@tailwindcss/oxide": "4.3.5",
+    "@types/jsdom": "^30.0.0",
+    "@types/node": "^26.6.12",
+    "@types/react": "^18.3.33",
+    "@types/react-dom": "^18.3.7",
+    "bun-types": "1.5.0",
+    "eslint-plugin-sonarjs": "^4.2.3",
+    "husky": "^9.1.7",
+    "jsdom": "^30.1.3",
+    "lightningcss": "1.32.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  }
+}

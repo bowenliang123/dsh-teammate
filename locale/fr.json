@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Coéquipier (dsh-teammate)",
+    "description": "Plugin de démarrage minimal pour DeepSeek Harness : affiche un message d'accueil côté hôte et en bas à droite de la page de chat.",
+    "detail": "README.md"
+  }
+}

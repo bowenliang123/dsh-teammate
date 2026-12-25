@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Teammate (dsh-teammate)",
+    "description": "Minimal DeepSeek Harness starter plugin: prints a greeting on the host and shows a greeting at the bottom-right of the chat page.",
+    "detail": "README.md"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Teamkollege (dsh-teammate)",
+    "description": "Minimales DeepSeek-Harness-Starter-Plugin: Gibt eine Begrüßung auf dem Host aus und zeigt sie unten rechts auf der Chat-Seite an.",
+    "detail": "README.md"
+  }
+}
