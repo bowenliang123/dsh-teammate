@@ -10,7 +10,7 @@ const SHEET_CSS = '.probe{color:rgb(1,2,3)}'
 const TAG_ID = `${PLUGIN_NAME}/${SHEET_PATH}`
 
 function ctxWith(get: (name: string) => unknown): ClientCtx {
-  return {get, effect: fn => fn(), slots: {inject: (_name, callback) => callback(), register: () => () => {}}}
+  return {get, effect: fn => fn(), locale: {register: () => () => {}, bind: () => key => key}, slots: {inject: (_name, callback) => callback(), register: () => () => {}}}
 }
 
 function ownTags(): HTMLStyleElement[] {

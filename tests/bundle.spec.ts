@@ -56,7 +56,7 @@ describe('built release bundles', () => {
     assert.deepEqual(calls, [['hello dsh-teamate']])
   })
 
-  test('lib/client.js registers via __ModuleLoader__ with module-table-only requires and renders the badge', async () => {
+  test('lib/client.js registers via __ModuleLoader__ with module-table-only requires and renders badge, page and icon', async () => {
     assert.ok(!artifactsMissing)
     const win = window as unknown as Record<string, unknown>
     const hadLoader = '__ModuleLoader__' in win
@@ -79,48 +79,82 @@ describe('built release bundles', () => {
         if (specifier === 'react/jsx-runtime') return jsxRuntime
         throw new Error(`client bundle required a non-platform module: ${specifier}`)
       }
-      assert.throws(() => moduleTable('@deepseek-ai/cordis'), /non-platform module/)
+      assert.throws(() => moduleTable('@deepseek-ai/dsh-client-ui-primitives'), /non-platform module/)
       const plugin = registered.factory(moduleTable)
       assert.equal(plugin.name, 'dsh-teammate')
-      assert.deepEqual(plugin.inject, ['slots'])
+      assert.deepEqual(plugin.inject, ['slots', 'locale'])
 
       const stylesheets = registered.meta?.().stylesheets ?? {}
       const sheetEntries = Object.entries(stylesheets)
-      assert.equal(sheetEntries.length, 1)
-      const badgeSheet = sheetEntries[0]
+      assert.equal(sheetEntries.length, 2)
+      const badgeSheet = sheetEntries.find(([path]) => path.endsWith('src/client/styles/badge.css'))
       assert.ok(badgeSheet)
-      assert.ok(badgeSheet[0].endsWith('src/client/styles/badge.css'))
       const css = badgeSheet[1].text({asset: reference => reference})
       for (const rule of ['position:fixed', 'right:16px', 'bottom:12px', 'pointer-events:none']) {
         assert.ok(css.includes(rule), `minified stylesheet carries ${rule}`)
       }
+      const pageSheet = sheetEntries.find(([path]) => path.endsWith('src/client/styles/teamPage.css'))
+      assert.ok(pageSheet)
+      const pageCss = pageSheet[1].text({asset: reference => reference})
+      for (const rule of ['--dsw-alias-bg-base', '--dsw-alias-label-primary', 'font-size:20px', 'line-height:28px', 'font-weight:500']) {
+        assert.ok(pageCss.includes(rule), `minified page stylesheet carries ${rule}`)
+      }
 
-      let component: (() => ReactElement) | null = null
-      let injectedSlot = ''
-      const disposers: Array<() => void> = []
+      type MountedComponent = (props: {size?: number; t?: (key: string) => string}) => ReactElement
+      const components = new Map<string, MountedComponent>()
+      const slotOptions: Array<{name: string; id?: string; key?: string; order?: number; label?: () => string}> = []
+      const injectedSlots: string[] = []
+      const effectDisposers: Array<() => void> = []
+      let dictDisposeCalls = 0
+      let slotDisposeCalls = 0
       const ctx = {
         get: () => ({subscribeModules: () => {}, activeRecords: () => []}),
         effect: (fn: () => unknown) => {
           const dispose = fn()
-          if (typeof dispose === 'function') disposers.push(dispose as () => void)
+          if (typeof dispose === 'function') effectDisposers.push(dispose as () => void)
+        },
+        locale: {
+          register: (ns: string, dicts: Record<string, Record<string, string>>) => {
+            assert.equal(ns, 'dsh-teammate')
+            assert.deepEqual(Object.keys(dicts).sort(), ['de', 'en', 'es', 'fr', 'ja', 'pt', 'ru', 'zh'])
+            return () => {
+              dictDisposeCalls += 1
+            }
+          },
+          bind: () => (key: string) => (key === 'title' ? 'TeamMate' : key),
         },
         slots: {
           inject: (name: string, cb: () => () => void) => {
-            injectedSlot = name
+            injectedSlots.push(name)
             return cb()
           },
-          register: (options: {name: string; id?: string}, comp: () => ReactElement) => {
-            assert.equal(options.id, 'dsh-teammate')
-            component = comp
-            return () => {}
+          register: (options: {name: string; id?: string; key?: string; order?: number; label?: () => string}, comp: MountedComponent) => {
+            slotOptions.push(options)
+            components.set(options.name, comp)
+            return () => {
+              slotDisposeCalls += 1
+            }
           },
         },
       }
       plugin.apply(ctx)
-      assert.equal(injectedSlot, 'conversation.input.overlay')
-      assert.ok(component !== null)
-      const Badge = component as () => ReactElement
+      assert.deepEqual(injectedSlots, ['conversation.input.overlay', 'main', 'sidebar.panellist'])
+      assert.equal(components.size, 3)
+      assert.deepEqual(
+        slotOptions.map(option => option.name),
+        ['conversation.input.overlay', 'main', 'sidebar.panellist'],
+      )
+      const pageOption = slotOptions.find(option => option.name === 'main')
+      const iconOption = slotOptions.find(option => option.name === 'sidebar.panellist')
+      assert.equal(pageOption?.key, 'dsh-teammate')
+      assert.equal(iconOption?.id, 'dsh-teammate')
+      assert.equal(iconOption?.order, 30)
+      assert.equal(iconOption?.label?.(), 'TeamMate')
 
+      const Badge = components.get('conversation.input.overlay')
+      const Page = components.get('main')
+      const Icon = components.get('sidebar.panellist')
+      assert.ok(Badge && Page && Icon)
       const mountPoint = document.createElement('div')
       document.body.appendChild(mountPoint)
       const root = createRoot(mountPoint)
@@ -131,13 +165,28 @@ describe('built release bundles', () => {
         const badges = [...document.body.querySelectorAll('div[data-plugin="dsh-teammate"]')]
         assert.equal(badges.length, 1)
         assert.equal(badges[0]?.textContent, 'hello dsh-teamate')
+
+        await act(async () => {
+          root.render(h(Page, {t: (key: string) => (key === 'title' ? 'TeamMate' : key)}))
+        })
+        assert.equal(document.querySelectorAll('div[data-plugin="dsh-teammate"]').length, 0)
+        assert.equal(mountPoint.querySelectorAll('h1').length, 1)
+        assert.equal(mountPoint.querySelector('h1')?.textContent, 'TeamMate')
+
+        await act(async () => {
+          root.render(h(Icon, {size: 16}))
+        })
+        assert.equal(mountPoint.querySelectorAll('h1').length, 0)
+        assert.equal(mountPoint.querySelector('svg')?.getAttribute('width'), '16')
       } finally {
         await act(async () => {
           root.unmount()
         })
         mountPoint.remove()
-        for (const dispose of disposers) dispose()
+        for (const dispose of effectDisposers) dispose()
       }
+      assert.equal(slotDisposeCalls, 3)
+      assert.equal(dictDisposeCalls, 1)
     } finally {
       if (hadLoader) win.__ModuleLoader__ = previousLoader
       else Reflect.deleteProperty(win, '__ModuleLoader__')

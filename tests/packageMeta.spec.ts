@@ -37,6 +37,7 @@ describe('package manifest and bundle metadata', () => {
     assert.equal(manifest.dsh.bundle.patch, './cordis.patch.yml')
     assert.equal(manifest.dsh.client.platform, 'web')
     assert.ok(manifest.dsh.client.inject.includes('@deepseek-ai/dsh-client-ui-conversation'))
+    assert.ok(manifest.dsh.client.inject.includes('@deepseek-ai/dsh-client-locale'))
     assert.ok(manifest.engines.dsh.startsWith('>=0.3.0-rc.5'))
   })
 

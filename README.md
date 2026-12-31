@@ -6,6 +6,7 @@ What it does:
 
 - **Host** (`src/host/index.ts`): prints `hello dsh-teamate` to the host process console on activation (`console.log`, so it reaches the terminal directly).
 - **Client** (`src/client/index.ts`): renders `hello dsh-teamate` at the bottom-right of the chat page. It registers into the `conversation.input.overlay` list slot and portals a fixed, non-interactive (`pointer-events: none`) badge to `document.body`.
+- **Sidebar entry & page** (`src/client/teamPanel.tsx`): adds a **TeamMate** row to the left sidebar panel list (`sidebar.panellist`, `order: 30`, icon from `icon.svg`) and a matching main page (`main` keyed slot, `key: 'dsh-teammate'`) showing a TeamMate title. The row can be unpinned into the sidebar's **More** menu with the host's built-in pin control; pin choices reset when the plugin reloads.
 
 ## Install
 
