@@ -2,11 +2,11 @@
 
 Decisions and declared limitations `dsh-teammate` holds on supported `@deepseek-ai/dsh` releases, with evidence pointers into the dsh source tree (`dsh:` paths). Unlisted behavior is read from the code and manifest, not restated here. Source wins over this page.
 
-Last verified: **2026-12-26** (`dsh-teammate` `0.1.0`, against the local `deepseek-harness` checkout and `dsh-v0.2.0-rc.2` tag).
+Last verified: **2026-12-31** (`dsh-teammate` `0.1.0`, against the local `deepseek-harness` checkout and `dsh-v0.3.0-rc.5` tag).
 
 ## 1 · Admission and peer decisions
 
-- `dsh-v0.2.0-rc.2` checks only `@deepseek-ai/dsh` and `@deepseek-ai/dsh-*` `peerDependencies` and never reads `engines.dsh` (`git show dsh-v0.2.0-rc.2:packages/boot/app-boot/src/plugin-compatibility.ts`). Because no `@deepseek-ai/dsh*` peer is declared, `0.2.0-rc.2` admits the package ungated; later admission builds evaluate `engines.dsh` when present using `semver.satisfies(runtimeVersion, range, { includePrerelease: true })` (`dsh: packages/boot/app-boot/src/plugin-compatibility.ts`). Keep `@deepseek-ai/dsh*` peers undeclared so `engines.dsh` alone carries the declared supported set on gated releases.
+- Admission builds since `dsh-v0.3.0-rc.5` evaluate `engines.dsh` when present, alone, using `semver.satisfies(runtimeVersion, range, { includePrerelease: true })` and ignore `@deepseek-ai/dsh*` `peerDependencies` (`dsh: packages/boot/app-boot/src/plugin-compatibility.ts`). Keep `@deepseek-ai/dsh*` peers undeclared so `engines.dsh` alone carries the declared supported set.
 - Host imports `@deepseek-ai/cordis` for types only, yet keeps the blueprint's `@deepseek-ai/cordis` peer range: DSH profile installs run pnpm with `autoInstallPeers: false` in the profile workspace (`dsh: packages/boot/app-boot/src/profile.ts` `PROFILE_PNPM_WORKSPACE`), so pnpm does not fetch a second Cordis copy into the profile.
 
 ## 2 · Host logging decision
