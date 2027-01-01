@@ -2,7 +2,7 @@
 
 Decisions and declared limitations `dsh-teammate` holds on supported `@deepseek-ai/dsh` releases, with evidence pointers into the dsh source tree (`dsh:` paths). Unlisted behavior is read from the code and manifest, not restated here. Source wins over this page.
 
-Last verified: **2027-01-01** (`dsh-teammate` `0.1.0`). Declared range in `package.json`: `engines.dsh` = `>=0.3.0-rc.5 || >=0.4.0-alpha.1`.
+Last verified: **2027-01-01** (`dsh-teammate` `0.2.0`). Declared range in `package.json`: `engines.dsh` = `>=0.3.0-rc.5 || >=0.4.0-alpha.1`.
 
 Verification basis is stated per ref rather than conflated:
 

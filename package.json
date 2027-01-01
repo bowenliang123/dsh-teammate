@@ -1,6 +1,6 @@
 {
   "name": "dsh-teammate",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "DeepSeek Harness plugin for TeamMate role packages, training, versioned drafts, and subagent collaboration.",
   "icon": "icon.svg",
   "author": "bowenliang123",
