@@ -18,6 +18,7 @@ import {mapTurnEndStatus} from '../../src/host/metrics'
 import type {SegmentTracker} from '../../src/host/segments'
 import {TeammateStore} from '../../src/host/store'
 import {buildSettledInvocation, type SettleOptions} from '../../src/host/storeInvocations'
+import {rateTeammate} from '../../src/host/toolExec'
 import {ALL_TM_TOOLS, DRAFT_TOOLS, NATIVE_SUBAGENT_TOOLS, RUNTIME_TM_TOOLS} from '../../src/shared/constants'
 import type {DraftSummary, SessionBinding, TaskInvocation, TeammateSummary} from '../../src/shared/types'
 
@@ -856,4 +857,65 @@ describe('Coordinator with real TeammateStore end-to-end', () => {
     store.dispose()
     expect(specs).toHaveLength(1)
   })
+})
+
+test('teammate_rate immediately after subagent/end bridge settles and records 10 instead of failing still running', async () => {
+  const fs = makeFakeStore()
+  fs.modes.set('root-1', 'auto')
+  const childId = 'child-race-e2e'
+  const invId = `inv-${childId}`
+  await fs.store.saveInvocation({
+    id: invId,
+    tmSlug: 'reviewer',
+    tmVersion: '0.1.0',
+    rootSessionId: 'root-1',
+    childSessionId: childId,
+    childAgentName: 'agent-1',
+    segment: 1,
+    startEventIndex: 0,
+    endEventIndex: null,
+    taskSummary: 'review snippet',
+    startedAt: Date.now() - 100,
+    endedAt: null,
+    status: 'running',
+    metrics: null,
+    agentScore: null,
+    agentComment: null,
+    userScore: null,
+    userComment: null,
+    updatedAt: Date.now() - 100,
+  })
+  const rootPrompts = makeCtxRecorder()
+  const bus = makeHostBus()
+  const coord = new Coordinator({
+    ctx: bus.bus,
+    store: fs.store,
+    systemPrompt: rootPrompts.ctx.systemPrompt,
+    tools: rootPrompts.ctx.tools,
+    sessionQuery: {
+      readSession: async () => {
+        await new Promise(r => setTimeout(r, 40))
+        return {events: []}
+      },
+    },
+  })
+  await coord.init()
+  try {
+    await bus.fire('subagent/start', {id: childId})
+    const td = coord.buildToolDeps()
+    expect(td.isSessionRunning?.(childId)).toBe(true)
+    await bus.fire('subagent/end', {id: childId, stopReason: 'completed'})
+    expect(fs.invs.get(invId)?.status).toBe('running')
+    expect(td.isSessionRunning?.(childId)).toBe(false)
+    expect(td.isSessionRunning?.('never-seen-child')).toBe(false)
+    const parent = mkLiveAgent('root-1', {})
+    const out = await rateTeammate({score: 10, comment: 'accurate single-sentence review', invocationId: invId}, {agent: parent, signal: new AbortController().signal}, td)
+    expect(out).toContain('score 10')
+    const after = await fs.store.getInvocation(invId)
+    expect(after?.status).toBe('completed')
+    expect(after?.agentScore).toBe(10)
+    expect(after?.agentComment).toBe('accurate single-sentence review')
+  } finally {
+    await coord.dispose()
+  }
 })

@@ -34,7 +34,7 @@ export function createTeammateRunTool(deps: ToolDeps): ToolDefinitionLike {
 export function createTeammateRateTool(deps: ToolDeps): ToolDefinitionLike {
   return {
     name: 'teammate_rate',
-    description: 'Score a settled teammate task segment from 1 to 10 with brief evidence.',
+    description: 'Score a settled teammate task segment from 1 to 10 with brief evidence. Waits briefly for settlement if the segment just finished.',
     parameters: {
       type: 'object',
       properties: {

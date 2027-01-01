@@ -260,6 +260,8 @@ function makeHarness(opts: HarnessOptions = {}) {
     onSpawnSettled: (childId, error) => {
       settledCbs.push([childId, error])
     },
+    rateSettleWaitMs: 30,
+    ratePollMs: 5,
     ...opts.deps,
   }
 
@@ -512,6 +514,170 @@ describe('rateTeammate', () => {
     expect(h.rateCalls.length).toBe(0)
   })
 
+  test('waits for just-finished segment via settleChildNow when child no longer running and rates score 10', async () => {
+    const h = makeHarness()
+    h.seedInv(makeInv({id: 'inv-race-1', status: 'running', endedAt: null, childSessionId: 'child-race', childAgentName: 'agent-race'}))
+    const settleCalls: string[] = []
+    const deps: ToolDeps = {
+      ...h.deps,
+      rateSettleWaitMs: 500,
+      ratePollMs: 5,
+      isSessionRunning: () => false,
+      settleChildNow: async cid => {
+        settleCalls.push(cid)
+        await h.store.saveInvocation({...makeInv({id: 'inv-race-1', childSessionId: cid}), status: 'completed', endedAt: 120})
+      },
+    }
+    const out = await rateTeammate({score: 10, comment: 'concise and accurate', invocationId: 'inv-race-1'}, makeExec(), deps)
+    expect(out).toContain('score 10')
+    expect(settleCalls).toEqual(['child-race'])
+    const saved = await h.store.getInvocation('inv-race-1')
+    expect(saved?.agentScore).toBe(10)
+    expect(saved?.status).toBe('completed')
+  })
+
+  test('retries polling when isSessionRunning throws and tolerates settleChildNow rejection before late settle', async () => {
+    const h = makeHarness()
+    h.seedInv(makeInv({id: 'inv-flaky-1', status: 'running', endedAt: null, childSessionId: 'child-flaky'}))
+    let runningChecks = 0
+    let settleAttempts = 0
+    const deps: ToolDeps = {
+      ...h.deps,
+      rateSettleWaitMs: 100,
+      ratePollMs: 2,
+      isSessionRunning: () => {
+        runningChecks += 1
+        if (runningChecks === 1) throw new Error('running probe boom')
+        return false
+      },
+      settleChildNow: () => {
+        settleAttempts += 1
+        return Promise.reject(new Error('settle boom'))
+      },
+    }
+    const origGet = h.deps.store.getInvocation.bind(h.deps.store)
+    let reads = 0
+    deps.store = {
+      ...h.deps.store,
+      getInvocation: id => {
+        reads += 1
+        if (reads === 1) return origGet(id)
+        if (reads === 2) return Promise.reject(new Error('transient read failure'))
+        if (reads >= 5) return Promise.resolve(makeInv({id: 'inv-flaky-1', status: 'completed', endedAt: 200}))
+        return origGet(id)
+      },
+    }
+    const out = await rateTeammate({score: 9, invocationId: 'inv-flaky-1'}, makeExec(), deps)
+    expect(out).toContain('score 9')
+    expect(runningChecks).toBe(2)
+    expect(settleAttempts).toBe(1)
+  })
+
+  test('never force-settles genuinely running child and times out cleanly with default and custom sleep', async () => {
+    const h = makeHarness()
+    h.seedInv(makeInv({id: 'inv-busy-1', status: 'running', endedAt: null, childSessionId: 'child-busy'}))
+    let settleCalls = 0
+    const depsCustomSleep: ToolDeps = {
+      ...h.deps,
+      rateSettleWaitMs: 25,
+      ratePollMs: 10,
+      isSessionRunning: () => true,
+      settleChildNow: async () => {
+        settleCalls += 1
+      },
+      sleepFn: () => Promise.resolve(),
+    }
+    await expect(rateTeammate({score: 8, invocationId: 'inv-busy-1'}, makeExec(), depsCustomSleep)).rejects.toThrow('still running')
+    expect(settleCalls).toBe(0)
+    await expect(
+      rateTeammate({score: 8, invocationId: 'inv-busy-1'}, makeExec(), {
+        store: depsCustomSleep.store,
+        spawnChild: depsCustomSleep.spawnChild,
+        onSpawned: depsCustomSleep.onSpawned,
+        onSpawnSettled: depsCustomSleep.onSpawnSettled,
+        isSessionRunning: () => true,
+        rateSettleWaitMs: 3,
+        ratePollMs: 1,
+      }),
+    ).rejects.toThrow('still running')
+  })
+
+  test('skips proactive settle for null childSessionId or missing hooks and times out childRef path with original error', async () => {
+    const h = makeHarness()
+    h.seedInv(makeInv({id: 'inv-null-child', status: 'running', endedAt: null, childSessionId: null}))
+    let settleCalled = 0
+    await expect(
+      rateTeammate({score: 8, invocationId: 'inv-null-child'}, makeExec(), {
+        ...h.deps,
+        rateSettleWaitMs: 12,
+        ratePollMs: 4,
+        isSessionRunning: () => false,
+        settleChildNow: async () => {
+          settleCalled += 1
+        },
+      }),
+    ).rejects.toThrow('still running')
+    expect(settleCalled).toBe(0)
+    await expect(rateTeammate({score: 8, invocationId: 'inv-null-child'}, makeExec(), h.deps)).rejects.toThrow('still running')
+  })
+
+  test('waits on childRef running-only segments and resolves latest settled once they finish', async () => {
+    const hOnlyRun = makeHarness()
+    hOnlyRun.seedInv(makeInv({id: 'inv-c-live1', childSessionId: 'child-multi', childAgentName: 'agent-multi', segment: 1, status: 'running', endedAt: null}))
+    hOnlyRun.seedInv(makeInv({id: 'inv-c-live2', childSessionId: 'child-multi', childAgentName: 'agent-multi', segment: 3, status: 'running', endedAt: null}))
+    hOnlyRun.seedInv(makeInv({id: 'inv-c-live2-low', childSessionId: 'child-multi', childAgentName: 'agent-multi', segment: 2, status: 'running', endedAt: null}))
+    hOnlyRun.seedInv(makeInv({id: 'inv-c-foreign', rootSessionId: 'root-2', childSessionId: 'child-multi', childAgentName: 'agent-multi', segment: 9, status: 'running', endedAt: null}))
+    const readIds: string[] = []
+    let findCalls = 0
+    hOnlyRun.deps = {
+      ...hOnlyRun.deps,
+      rateSettleWaitMs: 60,
+      ratePollMs: 3,
+      sleepFn: async () => {
+        await hOnlyRun.store.saveInvocation({...makeInv({id: 'inv-c-live1', childSessionId: 'child-multi', childAgentName: 'agent-multi', segment: 1}), status: 'completed', endedAt: 800})
+        await hOnlyRun.store.saveInvocation({...makeInv({id: 'inv-c-live2', childSessionId: 'child-multi', childAgentName: 'agent-multi', segment: 3}), status: 'completed', endedAt: 900})
+      },
+    }
+    const origGet = hOnlyRun.deps.store.getInvocation.bind(hOnlyRun.deps.store)
+    hOnlyRun.deps.store = {
+      ...hOnlyRun.deps.store,
+      getInvocation: id => {
+        readIds.push(id)
+        return origGet(id)
+      },
+      findInvocationsByRoot: rid => {
+        findCalls += 1
+        return Promise.resolve([...hOnlyRun.invMap.values()].filter(i => i.rootSessionId === rid))
+      },
+    }
+    const out = await rateTeammate({score: 8, child: 'agent-multi'}, makeExec(), hOnlyRun.deps)
+    expect(out).toContain('inv-c-live2')
+    expect(readIds).toEqual(['inv-c-live2', 'inv-c-live2'])
+    expect(findCalls).toBe(2)
+  })
+
+  test('invId fallback does not return invocation that belongs to another root after wait', async () => {
+    const h = makeHarness()
+    h.seedInv(makeInv({id: 'inv-swap', rootSessionId: 'root-1', status: 'running', endedAt: null}))
+    const origGet = h.deps.store.getInvocation.bind(h.deps.store)
+    let calls = 0
+    await expect(
+      rateTeammate({score: 8, invocationId: 'inv-swap'}, makeExec(), {
+        ...h.deps,
+        rateSettleWaitMs: 10,
+        ratePollMs: 2,
+        store: {
+          ...h.deps.store,
+          getInvocation: id => {
+            calls += 1
+            if (calls === 1) return origGet(id)
+            return Promise.resolve(makeInv({id: 'inv-swap', rootSessionId: 'other-root', status: 'completed'}))
+          },
+        },
+      }),
+    ).rejects.toThrow('still running')
+  })
+
   test('resolves by invocationId with existence, ownership, and settled checks and preserves user score note', async () => {
     const h = makeHarness()
     await expect(rateTeammate({score: 7, invocationId: 'missing'}, makeExec(), h.deps)).rejects.toThrow('Invocation not found: missing')
@@ -762,7 +928,7 @@ describe('real TeammateStore integration with ToolStoreFace', () => {
       expect(settled.length).toBe(1)
 
       const invId = 'inv-11111111-2222-3333-4444-555555555555'
-      await expect(rateTeammate({score: 8, invocationId: invId}, exec, deps)).rejects.toThrow('still running')
+      await expect(rateTeammate({score: 8, invocationId: invId}, exec, {...deps, rateSettleWaitMs: 30, ratePollMs: 5})).rejects.toThrow('still running')
       await realStore.settleInvocationSegment({invocationId: invId, status: 'completed'})
       await realStore.recordUserScore({invocationId: invId, score: 9, comment: 'user choice'})
       const rateOut = await rateTeammate({score: 7, comment: 'agent thought good', child: '11111111-2222-3333-4444-555555555555'}, exec, deps)

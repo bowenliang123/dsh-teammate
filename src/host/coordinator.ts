@@ -227,6 +227,8 @@ export class Coordinator {
         this.fireAndForget(this.segments.handleSpawnSettled(childId, error))
       },
       resolveChildSessionId: this.deps.resolveChildSessionId ?? ((caller, name) => this.resolveSubagentName(caller, name)),
+      isSessionRunning: id => this.activeChildRuns.has(id) || this.liveAgent(id)?.status === 'running',
+      settleChildNow: childId => this.segments.handleSubagentEnd(childId),
       ...(this.deps.now !== undefined ? {now: this.deps.now} : {}),
       ...(this.deps.uuidFn !== undefined ? {uuidFn: this.deps.uuidFn} : {}),
     }

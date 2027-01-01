@@ -50,6 +50,11 @@ export interface ToolExecutorDeps {
   uuidFn?: () => string
   now?: () => number
   resolveChildSessionId?: (caller: AgentLike, name: string) => Promise<string | null | undefined>
+  isSessionRunning?: (sessionId: string) => boolean
+  settleChildNow?: (childId: string) => Promise<void>
+  sleepFn?: (ms: number) => Promise<void>
+  rateSettleWaitMs?: number
+  ratePollMs?: number
 }
 
 export type ToolDeps = ToolExecutorDeps
@@ -64,6 +69,65 @@ function defaultUuid(): string {
 
 function defaultNow(): number {
   return Date.now()
+}
+
+const RATE_SETTLE_WAIT_MS = 8000
+const RATE_SETTLE_POLL_MS = 100
+
+function defaultSleep(ms: number): Promise<void> {
+  return new Promise(resolve => {
+    setTimeout(resolve, ms)
+  })
+}
+
+async function waitForSettledSegment(deps: ToolExecutorDeps, readCurrent: () => Promise<TaskInvocation | null>, childId: string | null): Promise<TaskInvocation | null> {
+  const pollMs = Math.max(1, deps.ratePollMs ?? RATE_SETTLE_POLL_MS)
+  const maxRounds = Math.max(1, Math.ceil((deps.rateSettleWaitMs ?? RATE_SETTLE_WAIT_MS) / pollMs))
+  const sleepFn = deps.sleepFn ?? defaultSleep
+  let triedSettle = false
+  for (let round = 0; round <= maxRounds; round += 1) {
+    let cur: TaskInvocation | null = null
+    try {
+      cur = await readCurrent()
+    } catch (err) {
+      void err
+    }
+    if (cur !== null && cur.status !== 'running') return cur
+    if (round === maxRounds) break
+    if (childId !== null && !triedSettle && deps.isSessionRunning !== undefined && deps.settleChildNow !== undefined) {
+      let running = true
+      try {
+        running = deps.isSessionRunning(childId)
+      } catch (err) {
+        void err
+      }
+      if (!running) {
+        triedSettle = true
+        try {
+          await deps.settleChildNow(childId)
+        } catch (err) {
+          void err
+        }
+        continue
+      }
+    }
+    await sleepFn(pollMs)
+  }
+  return null
+}
+
+function pickLatestSettled(matched: readonly TaskInvocation[]): TaskInvocation | null {
+  const settled = matched.filter(inv => inv.status !== 'running')
+  if (settled.length === 0) return null
+  let best = settled[0]
+  for (const inv of settled) {
+    const bestEnd = best.endedAt ?? 0
+    const invEnd = inv.endedAt ?? 0
+    if (invEnd > bestEnd || (invEnd === bestEnd && inv.segment > best.segment)) {
+      best = inv
+    }
+  }
+  return best
 }
 
 function nonEmptyOrUndefined(value: string | null | undefined): string | undefined {
@@ -226,19 +290,20 @@ async function resolveByChildRef(childRef: string, rootId: string, parent: Agent
     const known = knownLabels.size === 0 ? '' : `; known children: ${[...knownLabels].join(', ')}`
     fail('tm/invalid-request', `No teammate segment of this session matches child "${childRef}"${known}`)
   }
-  const settled = matched.filter(inv => inv.status !== 'running')
-  if (settled.length === 0) {
-    fail('tm/invalid-request', `Teammate child "${childRef}" has no settled segment (still running); rate after deliverable finishes`)
-  }
-  let best = settled[0]
-  for (const inv of settled) {
-    const bestEnd = best.endedAt ?? 0
-    const invEnd = inv.endedAt ?? 0
-    if (invEnd > bestEnd || (invEnd === bestEnd && inv.segment > best.segment)) {
-      best = inv
+  const direct = pickLatestSettled(matched)
+  if (direct !== null) return direct
+  const latestRunning = matched.reduce((prev, cur) => (cur.segment > prev.segment ? cur : prev))
+  await waitForSettledSegment(deps, () => deps.store.getInvocation(latestRunning.id), latestRunning.childSessionId)
+  const refreshed = await deps.store.findInvocationsByRoot(rootId)
+  const rematched: TaskInvocation[] = []
+  for (const inv of refreshed) {
+    if (inv.rootSessionId === rootId && inv.childSessionId !== null && ids.has(inv.childSessionId)) {
+      rematched.push(inv)
     }
   }
-  return best
+  const afterWait = pickLatestSettled(rematched)
+  if (afterWait !== null) return afterWait
+  fail('tm/invalid-request', `Teammate child "${childRef}" has no settled segment (still running); rate after deliverable finishes`)
 }
 
 async function resolveRateTarget(invId: string, childRef: string, rootId: string, parent: AgentLike, deps: ToolExecutorDeps): Promise<TaskInvocation> {
@@ -250,10 +315,10 @@ async function resolveRateTarget(invId: string, childRef: string, rootId: string
     if (found.rootSessionId !== rootId) {
       fail('tm/forbidden', `Invocation ${found.id} does not belong to this session (root mismatch)`)
     }
-    if (found.status === 'running') {
-      fail('tm/invalid-request', `Segment ${found.id} (segment ${found.segment}) is still running; rate after deliverable finishes`)
-    }
-    return found
+    if (found.status !== 'running') return found
+    const settled = await waitForSettledSegment(deps, () => deps.store.getInvocation(found.id), found.childSessionId)
+    if (settled !== null && settled.rootSessionId === rootId) return settled
+    fail('tm/invalid-request', `Segment ${found.id} (segment ${found.segment}) is still running; rate after deliverable finishes`)
   }
   if (childRef !== '') {
     return resolveByChildRef(childRef, rootId, parent, deps)
