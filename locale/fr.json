@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Coéquipier (dsh-teammate)",
-    "description": "Plugin de démarrage minimal pour DeepSeek Harness : affiche un message d'accueil côté hôte et en bas à droite de la page de chat.",
+    "description": "Extension DeepSeek Harness pour créer, entraîner, versionner et déléguer des paquets de compétences réutilisables fondés sur TEAMMATE.md.",
     "detail": "README.md"
   }
 }

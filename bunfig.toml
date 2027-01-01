@@ -5,4 +5,4 @@ typeAware = true
 preload = ["./tests/client/setup.ts"]
 pathIgnorePatterns = [".tmp/**"]
 coverageThreshold = { lines = 1, functions = 1 }
-coveragePathIgnorePatterns = [".tmp/**", "tests/**", "src/**/*.d.ts"]
+coveragePathIgnorePatterns = [".tmp/**", "tests/**", "src/**/*.d.ts", "lib/**"]

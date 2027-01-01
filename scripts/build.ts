@@ -45,8 +45,8 @@ const PLATFORM_MODULES = ['react', 'react/jsx-runtime', 'react-dom', '@deepseek-
 const INLINE_SAFE = /^@deepseek-ai\/dsh-(host-apiproxy|file-reference|session|llm|tools|brand|util-workspace-path)(\/|$)/
 const VENDORED_LIBRARY = /^@deepseek-ai\/(cosmokit|schemastery)(\/|$)/
 const GENERATED_REMOTE = /^@deepseek-ai\/dsh-[a-z0-9]+(?:-[a-z0-9]+)*\/remote$/
-const CLIENT_ONLY_BUNDLE = new Set(['simple-icons', 'diff'])
-const HOST_ONLY_BUNDLE = /^@deepseek-ai\/dsh-util-workspace-path(\/|$)/
+const CLIENT_ONLY_BUNDLE = new Set(['simple-icons', 'diff', 'fflate'])
+const HOST_ONLY_BUNDLE = /^(?:@deepseek-ai\/dsh-util-workspace-path|yaml|fflate|diff)(?:\/|$)/
 const TAILWIND_ENTRY = 'tailwind.css'
 
 const CSS_NS_MODULE = 'dsh-css-module'
@@ -83,7 +83,17 @@ function readGitState(): GitState | undefined {
 
 function artifactBanner(): string {
   const git = readGitState()
-  const lines = [` * ${pkg.name} v${pkg.version}`, ` * ${pkg.description}`, ` * @author ${pkg.author}`, ` * @license ${pkg.license}`, ` * @homepage ${pkg.homepage}`, ` * @built ${localIsoNow()}`]
+  const lines = [
+    ` * ${pkg.name} v${pkg.version}`,
+    ` * ${pkg.description}`,
+    ` * @author ${pkg.author}`,
+    ` * @license ${pkg.license}`,
+    ` * @homepage ${pkg.homepage}`,
+    ` * @built ${localIsoNow()}`,
+    ' * fflate MIT License (c) 2018 Arjun Barrett',
+    ' * yaml ISC License (c) Eemeli Aro',
+    ' * diff BSD-3-Clause License (c) Kevin Decker',
+  ]
   if (git !== undefined) {
     lines.push(` * @commit ${git.commit}${git.dirty ? ' (dirty working tree)' : ''}${git.branch === '' ? '' : ` on ${git.branch}`}`)
     lines.push(` * @commit-date ${git.date}`)
@@ -127,7 +137,9 @@ function hostExternalPlugin(): BunPlugin {
         const specifier = args.path
         if (isBuiltin(specifier) || isProductionDependency(specifier)) return {path: specifier, external: true}
         if (isBarePackage(specifier) && !HOST_ONLY_BUNDLE.test(specifier)) {
-          throw new Error(`host bundle deps: "${specifier}" is neither a production dependency, a Node builtin, nor allowlisted inline @deepseek-ai/dsh-util-workspace-path`)
+          throw new Error(
+            `host bundle deps: "${specifier}" is neither a production dependency, a Node builtin, nor allowlisted inline package (@deepseek-ai/dsh-util-workspace-path, yaml, fflate, diff)`,
+          )
         }
       })
     },

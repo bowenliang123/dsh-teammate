@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "チームメイト (dsh-teammate)",
-    "description": "最小限の DeepSeek Harness スタータープラグイン：ホスト側で挨拶を出力し、チャット画面の右下に挨拶を表示します。",
+    "description": "TEAMMATE.md ベースの再利用可能なチームメイト能力パッケージを作成・トレーニング・バージョン管理・委任できる DeepSeek Harness 拡張機能です。",
     "detail": "README.md"
   }
 }
