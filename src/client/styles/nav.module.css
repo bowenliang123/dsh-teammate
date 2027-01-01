@@ -52,3 +52,7 @@
 .resizeHandle{position:absolute;top:0;right:-3px;bottom:0;z-index:6;width:6px;padding:0;border:0;background:transparent;cursor:col-resize}
 .resizeHandle:hover,.resizeHandle:focus-visible{background:rgba(91,130,168,0.28);outline:none}
 @keyframes tmPulse{0%,100%{opacity:1}50%{opacity:0.45}}
+.sessionsMoreBtn{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin-top:4px;padding:6px 10px;border:1px dashed var(--dsw-alias-border-l2);border-radius:10px;background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:12px;cursor:pointer;transition:background-color 140ms ease,border-color 140ms ease,color 140ms ease}
+.sessionsMoreBtn:hover{background:var(--dsw-alias-interactive-bg-hover);border-color:var(--dsw-alias-border-l3);color:var(--dsw-alias-label-primary)}
+.sessionsMoreBtn:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}
+.sessionsMoreCount{font-size:11px;color:var(--dsw-alias-label-tertiary);font-variant-numeric:tabular-nums}

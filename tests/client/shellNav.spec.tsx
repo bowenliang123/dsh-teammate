@@ -844,3 +844,49 @@ describe('NavColumn component', () => {
     assert.equal(must(host2.querySelector('aside')).dataset.width, '240')
   })
 })
+
+test('NavColumn session list paginates 3 initially then +5 per click and resets on filter or search', async () => {
+  const manyBindings = Array.from({length: 12}, (_, i) =>
+    binding({sessionId: `pg-${i}`, tmSlug: 'alpha', kind: i % 2 === 0 ? 'training' : 'chat', title: `Session ${i}`, lastActivityAt: NOW - i * 60_000}),
+  )
+  const base = makeFakeApi()
+  const fake: FakeApiHandles = {...base, api: {...base.api, getSessionBindings: () => Promise.resolve({bindings: manyBindings})}}
+  const store = makeStore(fake)
+  await store.ensureSessionBindings()
+  const {host} = await mountNode(<NavColumn {...navProps(store)} />)
+  await flush()
+  const count = () => host.querySelectorAll('button[data-testid^="session-"]').length
+  const moreEl = () => must(host.querySelector('[data-testid="nav-sessions-more"]'))
+  const hasMore = () => host.querySelector('[data-testid="nav-sessions-more"]') !== null
+
+  assert.equal(count(), 3)
+  assert.equal(hasMore(), true)
+  assert.equal(moreEl().textContent?.includes('9'), true)
+  click(moreEl())
+  assert.equal(count(), 8)
+  click(moreEl())
+  assert.equal(count(), 12)
+  assert.equal(hasMore(), false)
+
+  click(byTestId(host, 'kind-training'))
+  assert.equal(count(), 3)
+  click(moreEl())
+  assert.equal(count(), 6)
+  assert.equal(hasMore(), false)
+  click(byTestId(host, 'kind-all'))
+  assert.equal(count(), 3)
+
+  const search = byTestId(host, 'nav-search') as HTMLInputElement
+  await typeInto(search, 'Session')
+  assert.equal(count(), 3)
+  click(moreEl())
+  assert.equal(count(), 8)
+  click(byTestId(host, 'nav-search-clear'))
+  assert.equal(count(), 3)
+  assert.equal(search.value, '')
+
+  await typeInto(search, 'Session')
+  await pressKey(search, 'Escape')
+  assert.equal(search.value, '')
+  assert.equal(count(), 3)
+})

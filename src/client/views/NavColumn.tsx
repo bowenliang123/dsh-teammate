@@ -21,6 +21,8 @@ const NAV_WIDTH_KEY = 'dsh-teammate:nav-width'
 const NAV_DEFAULT_WIDTH = 236
 const NAV_MIN_WIDTH = 210
 const NAV_MAX_WIDTH = 320
+const SESSION_INITIAL_COUNT = 3
+const SESSION_LOAD_STEP = 5
 
 export interface LiveSessionSummary {
   id: string
@@ -99,6 +101,7 @@ export function NavColumn(props: NavColumnProps): ReactElement {
   const snap = useSyncExternalStore(store.subscribe, store.getSnapshot)
   const [query, setQuery] = useState('')
   const [kindFilter, setKindFilter] = useState<KindFilter>('all')
+  const [sessionLimit, setSessionLimit] = useState(SESSION_INITIAL_COUNT)
   const [rosterFilter, setRosterFilter] = useState<RosterFilter>('all')
   const [width, setWidth] = useState<number>(() => parseNavWidth(safeReadStorage(NAV_WIDTH_KEY)))
   const [plusOpen, setPlusOpen] = useState(false)
@@ -183,6 +186,8 @@ export function NavColumn(props: NavColumnProps): ReactElement {
       ? teammates
       : teammates.filter(m => m.title.toLowerCase().includes(q) || m.summary.toLowerCase().includes(q) || m.slug.toLowerCase().includes(q) || m.tags.some(tag => tag.toLowerCase().includes(q)))
   const visibleMembers = filterRoster(searchedMembers, rosterFilter)
+  const visibleSessionRows = sessionRows.slice(0, sessionLimit)
+  const remainingSessions = sessionRows.length - visibleSessionRows.length
   const quickMembers = teammates.slice(0, 3)
   const draftBatchCount = snap.overview?.stats.draftBatchCount ?? 0
   const sel = snap.selection
@@ -217,9 +222,13 @@ export function NavColumn(props: NavColumnProps): ReactElement {
           aria-label={t('common.search')}
           onInput={e => {
             setQuery(e.currentTarget.value)
+            setSessionLimit(SESSION_INITIAL_COUNT)
           }}
           onKeyDown={e => {
-            if (e.key === 'Escape') setQuery('')
+            if (e.key === 'Escape') {
+              setQuery('')
+              setSessionLimit(SESSION_INITIAL_COUNT)
+            }
           }}
         />
         {query !== '' ? (
@@ -230,6 +239,7 @@ export function NavColumn(props: NavColumnProps): ReactElement {
             aria-label={t('common.clear')}
             onClick={() => {
               setQuery('')
+              setSessionLimit(SESSION_INITIAL_COUNT)
             }}
           >
             <Icon name="close" size={12} />
@@ -297,6 +307,7 @@ export function NavColumn(props: NavColumnProps): ReactElement {
                 data-testid={`kind-${opt.value}`}
                 onClick={() => {
                   setKindFilter(opt.value)
+                  setSessionLimit(SESSION_INITIAL_COUNT)
                 }}
               >
                 {opt.label}
@@ -304,7 +315,7 @@ export function NavColumn(props: NavColumnProps): ReactElement {
             ))}
           </div>
           {sessionRows.length === 0 ? <div className={css.emptyRow}>{t('nav.noSessions')}</div> : null}
-          {sessionRows.map(row => {
+          {visibleSessionRows.map(row => {
             const active = sel.view === 'session' && sel.sessionId === row.sessionId
             const kindLabel = row.kind === 'training' ? t('kind.training') : t('kind.chat')
             return (
@@ -332,6 +343,20 @@ export function NavColumn(props: NavColumnProps): ReactElement {
               </button>
             )
           })}
+          {remainingSessions > 0 ? (
+            <button
+              type="button"
+              className={css.sessionsMoreBtn}
+              data-testid="nav-sessions-more"
+              onClick={() => {
+                setSessionLimit(prev => prev + SESSION_LOAD_STEP)
+              }}
+            >
+              <Icon name="chevronDown" size={12} />
+              <span>{t('common.loadMore')}</span>
+              <span className={css.sessionsMoreCount}>{remainingSessions}</span>
+            </button>
+          ) : null}
         </section>
 
         <section className={css.section} aria-label={t('nav.teammates')}>
