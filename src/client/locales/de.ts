@@ -146,7 +146,7 @@ export default {
   'home.filterDraft': 'Mit Entwürfen',
   'home.filterHigh': 'Score ≥ 9',
   'home.goInbox': 'Zum Posteingang',
-  'home.heroTitle': 'Schmiede Teamkollegen, die zu dir passen.',
+  'home.heroTitle': 'dsh-teammate\nTrainieren, zertifizieren, verbessern – dein passender Teamkollege.',
   'home.noRosterMatch': 'Keine Teamkollegen entsprechen dem Filter.',
   'home.recentDrafts': 'Aktuelle offene Entwürfe',
   'home.rosterTitle': 'Teamaufstellung',

@@ -144,7 +144,7 @@ export const en = {
   'home.filterDraft': 'With drafts',
   'home.filterHigh': 'Score ≥ 9',
   'home.goInbox': 'Open inbox',
-  'home.heroTitle': 'Craft teammates that click.',
+  'home.heroTitle': 'dsh-teammate\nTrain, certify, grow — your perfect teammates.',
   'home.noRosterMatch': 'No teammates match this filter.',
   'home.recentDrafts': 'Recent open drafts',
   'home.rosterTitle': 'Roster',

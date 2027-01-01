@@ -146,7 +146,7 @@ export default {
   'home.filterDraft': 'С черновиками',
   'home.filterHigh': 'Оценка ≥ 9',
   'home.goInbox': 'Открыть черновики',
-  'home.heroTitle': 'Создавайте участников команды, которые вам подходят.',
+  'home.heroTitle': 'dsh-teammate\nТренировка, сертификация, развитие — ваш идеальный напарник.',
   'home.noRosterMatch': 'Нет участников, соответствующих фильтру.',
   'home.recentDrafts': 'Недавние черновики',
   'home.rosterTitle': 'Состав команды',

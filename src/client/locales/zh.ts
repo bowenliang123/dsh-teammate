@@ -146,7 +146,7 @@ export default {
   'home.filterDraft': '有草稿',
   'home.filterHigh': '高分 ≥ 9',
   'home.goInbox': '进入草稿箱',
-  'home.heroTitle': '把合拍的队友，磨出来。',
+  'home.heroTitle': 'dsh-teammate\n培训、认证、提升，你的合拍队友。',
   'home.noRosterMatch': '没有符合筛选条件的队友。',
   'home.recentDrafts': '最近待审草稿',
   'home.rosterTitle': '队友阵容',

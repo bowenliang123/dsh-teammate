@@ -146,7 +146,7 @@ export default {
   'home.filterDraft': '下書きあり',
   'home.filterHigh': '高評価 ≥ 9',
   'home.goInbox': '下書き箱を開く',
-  'home.heroTitle': '相性の良いチームメイトを、磨き上げる。',
+  'home.heroTitle': 'dsh-teammate\nトレーニング・認証・成長、あなたの最適なチームメイト。',
   'home.noRosterMatch': '条件に一致するチームメイトがいません。',
   'home.recentDrafts': '最近の未承認下書き',
   'home.rosterTitle': 'チームメイト一覧',

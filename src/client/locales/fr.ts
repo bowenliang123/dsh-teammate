@@ -146,7 +146,7 @@ export default {
   'home.filterDraft': 'Avec brouillons',
   'home.filterHigh': 'Score ≥ 9',
   'home.goInbox': 'Ouvrir la boîte',
-  'home.heroTitle': 'Façonnez des coéquipiers qui vous ressemblent.',
+  'home.heroTitle': 'dsh-teammate\nEntraînez, certifiez, améliorez : votre partenaire idéal.',
   'home.noRosterMatch': 'Aucun coéquipier ne correspond au filtre.',
   'home.recentDrafts': 'Brouillons récents',
   'home.rosterTitle': 'Effectif',

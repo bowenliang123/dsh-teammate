@@ -146,7 +146,7 @@ export default {
   'home.filterDraft': 'Con borradores',
   'home.filterHigh': 'Nota ≥ 9',
   'home.goInbox': 'Ir a borradores',
-  'home.heroTitle': 'Forja compañeros que encajen contigo.',
+  'home.heroTitle': 'dsh-teammate\nEntrena, certifica, mejora: tu compañero ideal.',
   'home.noRosterMatch': 'Ningún compañero coincide con el filtro.',
   'home.recentDrafts': 'Borradores recientes',
   'home.rosterTitle': 'Plantilla',

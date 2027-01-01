@@ -146,7 +146,7 @@ export default {
   'home.filterDraft': 'Com rascunhos',
   'home.filterHigh': 'Nota ≥ 9',
   'home.goInbox': 'Abrir caixa de rascunhos',
-  'home.heroTitle': 'Molde companheiros que combinam com você.',
+  'home.heroTitle': 'dsh-teammate\nTreine, certifique, evolua: seu companheiro ideal.',
   'home.noRosterMatch': 'Nenhum companheiro corresponde ao filtro.',
   'home.recentDrafts': 'Rascunhos recentes',
   'home.rosterTitle': 'Escalação',
